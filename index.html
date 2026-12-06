@@ -6479,7 +6479,7 @@ const APP_ICON = `<svg class="gate-icon" viewBox="74 74 1479 1479" role="img" ar
   const st = document.createElement('style'); st.textContent = '.gate-icon{width:84px;height:84px;display:block;border-radius:22%;margin:0 0 14px;box-shadow:0 14px 34px -14px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}@media (max-width:600px){.gate-icon{width:72px;height:72px}}'; document.head.appendChild(st); })();
 
 /* ================= V25: app shell — one screen per tab, phone bottom bar / desktop top bar, version + update check ================= */
-const APP_VERSION = '2.1.5', APP_DATE = '17 نوفمبر 2026';
+const APP_VERSION = '2.2.0', APP_DATE = '6 ديسمبر 2026';
 const UPDATE_URL = 'https://mohammedmofeed512-ops.github.io/motion512/version.json';
 const SITE_URL = 'https://mohammedmofeed512-ops.github.io/motion512/';
 const TEST_TRACKS = ['assess', 'exam', 'grad'];
@@ -7097,6 +7097,403 @@ computeFlash = function(r){
 .fl-th-h.ok{color:var(--ok,#4fb286)}.fl-th-h.warn{color:var(--warn,#d99a2b)}.fl-th-h.bad{color:#e06a4f}`; document.head.appendChild(st); })();
 
 (function(){ const st = document.createElement('style'); st.textContent = 'span.meter{background:transparent!important;border:0!important;border-radius:0!important;overflow:visible!important}'; document.head.appendChild(st); })();
+/* ================= V35: «المختبر» — depth-of-field lab tab (side view, monitor preview, compare) ================= */
+const LAB_KEY = 'camtrainer.lab.v1';
+const LAB_PHONE = {id:'lab-phone', name:'جوال · الكاميرا الرئيسية', brand:'phone', sensor:'phone', iso:[50, 6400], mount:'phone'};
+const LAB_STOPS = [1.2, 1.4, 1.6, 1.8, 2, 2.8, 3.5, 4, 4.5, 5.6, 6.3, 8, 11, 16, 22];
+const LAB_SH = [1/8000, 1/4000, 1/2000, 1/1000, 1/500, 1/250, 1/125, 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1, 2, 4];
+const LAB_ISO = [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600];
+const LAB_SCENES = {
+  golden: {n:'الساعة الذهبية', ev:12, sky:['#f3b46b', '#f7dfb4'], gnd:['#7c7444', '#5c5a33'], tree:'#55683a', far:'#8a8a55', bulb:'#ffe2a6', bulbA:.55, out:true},
+  noon:   {n:'شمس الظهيرة', ev:15, sky:['#6fa6dc', '#cfe3f3'], gnd:['#7f9a4f', '#5d7a37'], tree:'#3f6a33', far:'#7fa06a', bulb:'#fff7e0', bulbA:.25, out:true},
+  cloudy: {n:'غائم', ev:12.5, sky:['#a9b3bd', '#d9dee2'], gnd:['#6f7a5c', '#545e45'], tree:'#4b5c43', far:'#8b9584', bulb:'#fff3d6', bulbA:.4, out:true},
+  night:  {n:'ليل بأضواء معلّقة', ev:5, sky:['#0f1830', '#25304d'], gnd:['#1d2230', '#141824'], tree:'#1b2a26', far:'#202b3a', bulb:'#ffc56b', bulbA:1, out:true},
+  hall:   {n:'قاعة أفراح', ev:7, sky:['#3a2a33', '#6b4a4a'], gnd:['#4a3530', '#33241f'], tree:'#7a5a48', far:'#5a4038', bulb:'#ffd9a0', bulbA:.95, out:false}};
+const LAB_SUBJ = {one:'شخص', two:'شخصان', product:'منتج'};
+const LAB_PRESETS = [
+  {id:'portrait', t:'بورتريه بخلفية ناعمة', d:'عدسة طويلة وفتحة واسعة والخلفية بعيدة: الوجه واضح والأضواء تتحول إلى دوائر.', st:{f:85, N:1.8, s:2.5, bg:5, subj:'one', light:'golden', ff:true}},
+  {id:'group', t:'صورة لشخصين واضحين', d:'الشخص الثاني خلف الأول بمتر. أغلق الفتحة حتى يدخل الاثنان منطقة الوضوح.', st:{f:35, N:5.6, s:3, bg:3, subj:'two', light:'cloudy', ff:true}},
+  {id:'land', t:'منظر حتى الأفق', d:'عدسة عريضة وفتحة ضيقة، والتركيز على المسافة البؤرية الفائقة فيصير كل شيء واضحاً.', st:{f:24, N:11, s:'H', bg:15, subj:'one', light:'noon', ff:true}},
+  {id:'product', t:'منتج عن قرب', d:'على مسافة قريبة جداً يصير عمق الميدان بالمليمترات حتى عند f/4.', st:{f:50, N:4, s:.45, bg:1.5, subj:'product', light:'hall', ff:true}},
+  {id:'night', t:'حفل ليلي', d:'الفتحة الواسعة تجمع الضوء وتحوّل الأضواء المعلّقة إلى بوكيه كبير.', st:{f:50, N:1.8, s:2, bg:3, subj:'one', light:'night', ff:true}},
+  {id:'squeeze', t:'ضغط المنظور', d:'حجم الشخص مثبّت. حرّك البعد البؤري من أقصى العريض إلى أقصى الزووم وراقب الخلفية تكبر وتقترب.', st:{f:70, N:4, s:4, bg:6, subj:'one', light:'golden', ff:true, lock:true, range:true}},
+  {id:'crop', t:'Full Frame مقابل APS-C', d:'الإطار نفسه بالكاميرتين على f/2.8: الحساس الكامل يعطي خلفية أنعم. اضغط هذا الموقف فتُثبَّت لقطة APS-C للمقارنة.', st:{f:50, N:2.8, s:2.5, bg:4, subj:'one', light:'golden', ff:true, cmpCrop:true}},
+  {id:'phone', t:'الجوال', d:'حساس الجوال صغير جداً، فالخلفية تبقى واضحة تقريباً مهما فتحت. لهذا يستعمل الجوال «وضع البورتريه» الصناعي.', st:{phone:true, s:2, bg:4, subj:'one', light:'golden'}}];
+const LAB = Object.assign({cam:null, lens:null, f:50, N:2.8, s:2.5, bg:4, subj:'one', focus:'subj', light:'golden', mode:'A', t:1/250, iso:100, nd:0, lock:false, k:0}, (() => { try { return JSON.parse(localStorage.getItem(LAB_KEY) || '{}'); } catch (e) { return {}; } })());
+LAB.cmp = null;
+const labSave = () => { try { const o = Object.assign({}, LAB); delete o.cmp; localStorage.setItem(LAB_KEY, JSON.stringify(o)); } catch (e) {} };
+const labCams = () => CAMERAS.filter(c => c.type !== 'phone' && (c.sensor === 'ff' || c.sensor === 'apsc'));
+const labCam = () => LAB.cam === 'lab-phone' ? LAB_PHONE : (CAMERAS.find(c => c.id === LAB.cam) || null);
+const labCrop = c => !c ? 1 : c.sensor === 'phone' ? 4.8 : c.sensor === 'ff' ? 1 : c.brand === 'canon' ? 1.6 : 1.5;
+function labLenses(c){
+  if (!c || c.sensor === 'phone') return [];
+  const m = c.mount, ap = c.sensor !== 'ff';
+  return LENSES.filter(l => (!l.apsc || ap) && (l.mount === m || (m === 'EF' && l.mount === 'EF-S') || (m === 'RF' && (l.mount === 'EF' || l.mount === 'EF-S')) || (m === 'Z' && l.mount === 'F')));
+}
+const labAdapted = (c, l) => c && l && l.mount !== c.mount && !(c.mount === 'EF' && l.mount === 'EF-S');
+const labLens = () => LAB.cam === 'lab-phone' ? null : (LENSES.find(l => l.id === LAB.lens) || null);
+function labMaxN(l, f){
+  if (!l) return 1.6;
+  const m = /f\/([\d.]+)(?:-([\d.]+))?/.exec(l.name), w = m ? +m[1] : l.f, t = m && m[2] ? +m[2] : w;
+  const [a, b] = [l.focal[0], l.focal[l.focal.length - 1]];
+  return b > a ? w + (t - w) * (f - a) / (b - a) : w;
+}
+const LAB_FULL = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+function labMfd(l){ /* closest focus, approximate, from the lens type */
+  if (LAB.cam === 'lab-phone') return .1; if (!l) return .25;
+  if (/macro/i.test(l.name)) return .3;
+  const T = l.focal[l.focal.length - 1], prime = l.focal.length === 1;
+  if (prime) return T <= 28 ? .2 : T <= 40 ? .28 : T <= 60 ? (l.mount === 'E' ? .45 : .35) : T <= 90 ? .85 : T <= 140 ? .9 : 1.5;
+  return T <= 35 ? .25 : T <= 55 ? .28 : T <= 70 ? .38 : T <= 105 ? .45 : T <= 150 ? .45 : T <= 200 ? (l.mount === 'RF' ? .7 : 1.2) : 1.5;
+}
+const labStops = (l, f) => { const mx = labMaxN(l, f), first = LAB_STOPS.find(n => n >= mx - .05) || 22; return [first, ...LAB_FULL.filter(n => n > first + .05)]; };
+/* keep the lab state legal for the chosen camera and lens */
+function labFix(){
+  if (LAB.cam !== 'lab-phone'){
+    if (!labCam()){ const mine = S && S.cam && CAMERAS.find(c => c.id === S.cam && c.type !== 'phone'); LAB.cam = (mine || CAMERAS.find(c => c.id === 'canon-r6ii') || labCams()[0]).id; }
+    const Ls = labLenses(labCam());
+    if (!Ls.some(l => l.id === LAB.lens)){ const mine = S && S.lens && Ls.find(l => l.id === S.lens); LAB.lens = (mine || Ls.find(l => l.focal.length === 1 && l.focal[0] === 50) || Ls.find(l => l.focal[0] <= 50 && l.focal[l.focal.length - 1] >= 50) || Ls[0] || {}).id || null; }
+    const l = labLens(); if (l){ const a = l.focal[0], b = l.focal[l.focal.length - 1]; LAB.f = Math.min(b, Math.max(a, LAB.f)); }
+    const st = labStops(l, LAB.f); if (!st.includes(LAB.N)) LAB.N = st.reduce((p, n) => Math.abs(n - LAB.N) < Math.abs(p - LAB.N) ? n : p, st[0]);
+  } else { LAB.f = 26 / 4.8; LAB.N = 1.6; LAB.mode = 'A'; }
+  const mfd = labMfd(labLens()); if ((+LAB.s || 2) < mfd - .001) LAB.mfdHit = true; LAB.s = Math.max(mfd, .25, Math.min(60, +LAB.s || 2)); LAB.bg = Math.max(.3, Math.min(40, +LAB.bg || 3));
+  if (![0, 3, 6, 10].includes(+LAB.nd)) LAB.nd = 0;
+  if (!LAB_SCENES[LAB.light]) LAB.light = 'golden'; if (!LAB_SUBJ[LAB.subj]) LAB.subj = 'one';
+  const c = labCam(), iso = (c && c.iso) || [100, 25600]; if (!LAB_ISO.includes(LAB.iso)) LAB.iso = 100; LAB.iso = Math.min(iso[1], Math.max(iso[0], LAB.iso));
+}
+/* optics — thin lens, CoC = 0.03 mm on full frame scaled by crop */
+function labOptics(st){
+  const crop = st.crop, f = st.f, N = st.N, c = .03 / crop, s = st.s * 1000, H = f * f / (N * c) + f;
+  const near = s * (H - f) / (H + s - 2 * f), far = s < H - f ? s * (H - f) / (H - s) : Infinity;
+  return {H: H / 1000, near: near / 1000, far: far > 0 ? far / 1000 : Infinity, sw: 36 / crop, sh: 24 / crop, c};
+}
+function labBlur(st, D, W){ /* blur-disc diameter in px on a W-px-wide frame for a point at D metres */
+  const f = st.f, s = st.fd * 1000, d = D * 1000; if (d <= f) return 0;
+  return f * f / (st.N * (s - f)) * Math.abs(d - s) / d / (36 / st.crop) * W;
+}
+function labExpo(st){
+  const sc = LAB_SCENES[st.light], nd = +st.nd || 0, evSet = t => Math.log2(st.N * st.N / t) - Math.log2(st.iso / 100) + nd;
+  let t = st.t, want = null;
+  if (st.mode === 'A'){ want = st.N * st.N / Math.pow(2, sc.ev - nd + Math.log2(st.iso / 100)); t = LAB_SH.reduce((p, x) => Math.abs(Math.log2(x / want)) < Math.abs(Math.log2(p / want)) ? x : p, LAB_SH[0]); }
+  const ev = Math.round((sc.ev - evSet(t)) * 3) / 3;
+  return {t, ev, clipFast: want != null && want < LAB_SH[0] * .75, clipSlow: want != null && want > LAB_SH[LAB_SH.length - 1] * 1.3};
+}
+const labSnap = () => { labFix(); const c = labCam(), crop = labCrop(c); const st = {crop, f: LAB.f, N: LAB.N, s: LAB.s, bg: LAB.bg, subj: LAB.subj, focus: LAB.focus, light: LAB.light, mode: LAB.mode, t: LAB.t, iso: LAB.iso, nd: LAB.nd, lock: LAB.lock, mfdHit: LAB.mfdHit, mfd: labMfd(labLens()), cam: c ? c.name : '', lens: LAB.cam === 'lab-phone' ? 'الوحدة الرئيسية 26mm' : (labLens() || {}).name || ''};
+  st.fd = st.focus === 'bg' ? st.s + st.bg : st.s; return st; };
+const labFmtT = t => t >= 1 ? t + '″' : '1/' + Math.round(1 / t);
+const labFmtD = m => !isFinite(m) ? '∞' : m < 1 ? Math.round(m * 100) + ' سم' : (m < 10 ? m.toFixed(2) : m.toFixed(1)).replace(/\.?0+$/, '') + ' م';
+const labEq = st => Math.round(st.f * st.crop);
+/* ---- the monitor: what the camera sees ---- */
+let LAB_UID = 0;
+function labMonitor(st, cap){
+  const W = 600, H = 400, o = labOptics(st), sc = LAB_SCENES[st.light], ux = 'm' + (++LAB_UID);
+  const camH = st.subj === 'product' ? .95 : 1.5, ppm = D => W / (D * o.sw / st.f), yc = H / 2;
+  const X = (x, D) => W / 2 + x * ppm(D), Y = (h, D) => yc - (h - camH) * ppm(D);
+  const Dl = st.s + st.bg, Dt = Dl + 2.5, filters = [], layer = (D, body) => {
+    const b = labBlur(st, D, W), sd = Math.min(70, b / 2.4);
+    if (sd < .35) return `<g>${body}</g>`;
+    filters.push(`<filter id="${ux}b${filters.length}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd.toFixed(2)}"/></filter>`);
+    return `<g filter="url(#${ux}b${filters.length - 1})">${body}</g>`; };
+  let g = '';
+  /* far backdrop: tree line or hall wall */
+  if (sc.out){
+    let t = ''; for (let x = -40; x <= 40; x += 2.6){ const j = Math.sin(x * 7.3) * .8, D = Dt + (Math.abs(Math.sin(x * 3.1)) * 1.6), hgt = 3.4 + Math.sin(x * 1.7) * .7;
+      t += `<rect x="${X(x + j - .14, D).toFixed(1)}" y="${Y(hgt - 1.2, D).toFixed(1)}" width="${(.28 * ppm(D)).toFixed(1)}" height="${((hgt - 1.2) * ppm(D)).toFixed(1)}" fill="${sc.far}"/>`
+        + `<ellipse cx="${X(x + j, D).toFixed(1)}" cy="${Y(hgt, D).toFixed(1)}" rx="${(1.5 * ppm(D)).toFixed(1)}" ry="${(1.9 * ppm(D)).toFixed(1)}" fill="${sc.tree}"/>`; }
+    g += layer(Dt, t);
+  } else {
+    let t = `<rect x="0" y="0" width="${W}" height="${Y(0, Dt).toFixed(1)}" fill="${sc.tree}" opacity=".55"/>`;
+    for (let x = -30; x <= 30; x += 4.5) t += `<rect x="${X(x - .3, Dt).toFixed(1)}" y="${Y(5, Dt).toFixed(1)}" width="${(.6 * ppm(Dt)).toFixed(1)}" height="${(5 * ppm(Dt)).toFixed(1)}" fill="${sc.far}"/>`;
+    g += layer(Dt, t);
+  }
+  /* string lights as bokeh discs (drawn as discs, not gaussian, like real out-of-focus highlights) */
+  const bl = labBlur(st, Dl, W), r0 = Math.max(1.2, .035 * ppm(Dl)), r = Math.max(r0, bl / 2), a = Math.max(.16, Math.min(1, Math.pow(r0 / r, .9))) * sc.bulbA;
+  let bulbs = '', wire = '';
+  for (let x0 = -16; x0 < 16; x0 += 4){ let pts = [];
+    for (let k = 0; k <= 7; k++){ const x = x0 + k * 4 / 7, u = k / 7, h = 2.5 - .45 * 4 * u * (1 - u); pts.push([X(x, Dl), Y(h, Dl)]);
+      if (k < 7) bulbs += `<circle cx="${X(x + .28, Dl).toFixed(1)}" cy="${(Y(h - .08, Dl)).toFixed(1)}" r="${r.toFixed(1)}" fill="${sc.bulb}" opacity="${a.toFixed(2)}"/>`; }
+    wire += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#2a2a2a" stroke-width="${Math.max(.6, .012 * ppm(Dl)).toFixed(1)}" opacity=".6"/>`; }
+  g += layer(Dl, wire) + `<g style="mix-blend-mode:screen">${bulbs}</g>`;
+  /* people and products, in metres */
+  const person = (x, D, tone) => { const p = (dx, h) => `${X(x + dx, D).toFixed(1)},${Y(h, D).toFixed(1)}`, R = (.115 * ppm(D)).toFixed(1);
+    return `<path d="M${p(-.09, 1.47)} L${p(-.24, 1.4)} Q${p(-.27, 1.32)} ${p(-.26, 1.1)} L${p(-.21, .92)} L${p(-.17, 0)} L${p(-.03, 0)} L${p(0, .82)} L${p(.03, 0)} L${p(.17, 0)} L${p(.21, .92)} L${p(.26, 1.1)} Q${p(.27, 1.32)} ${p(.24, 1.4)} L${p(.09, 1.47)} Z" fill="${tone}"/>`
+      + `<rect x="${X(x - .055, D).toFixed(1)}" y="${Y(1.54, D).toFixed(1)}" width="${(.11 * ppm(D)).toFixed(1)}" height="${(.1 * ppm(D)).toFixed(1)}" fill="${tone}"/><circle cx="${X(x, D).toFixed(1)}" cy="${Y(1.63, D).toFixed(1)}" r="${R}" fill="${tone}"/>`; };
+  const tone = st.light === 'night' || st.light === 'hall' ? '#0d0f14' : '#23262e';
+  if (st.subj === 'two') g += layer(st.s + 1, person(.5, st.s + 1, '#2f333c'));
+  if (st.subj === 'product'){
+    const Df = Math.max(st.f / 1000 * 1.6, st.s - .25), Db = st.s + .35;
+    g += layer(st.s, `<polygon points="${X(-3, Df).toFixed(1)},${Y(.75, Df).toFixed(1)} ${X(3, Df).toFixed(1)},${Y(.75, Df).toFixed(1)} ${X(3, Db).toFixed(1)},${Y(.75, Db).toFixed(1)} ${X(-3, Db).toFixed(1)},${Y(.75, Db).toFixed(1)}" fill="#8a6a4e"/><rect x="${X(-3, Df).toFixed(1)}" y="${Y(.75, Df).toFixed(1)}" width="${(6 * ppm(Df)).toFixed(1)}" height="${(.05 * ppm(Df)).toFixed(1)}" fill="#5e4632"/>`);
+    const b = (dx, w, h0, h1, fill) => `<rect x="${X(dx - w / 2, st.s).toFixed(1)}" y="${Y(h1, st.s).toFixed(1)}" width="${(w * ppm(st.s)).toFixed(1)}" height="${((h1 - h0) * ppm(st.s)).toFixed(1)}" rx="${(.012 * ppm(st.s)).toFixed(1)}" fill="${fill}"/>`;
+    g += layer(st.fd === st.s ? st.s : st.s, b(0, .075, .75, .9, '#2f5d62') + b(0, .03, .9, .95, '#2f5d62') + b(0, .036, .95, .97, '#c9a24a') + b(0, .075, .79, .84, '#e8e1d0'));
+  } else g += layer(st.s, person(0, st.s, tone));
+  const ex = labExpo(st), ov = ex.ev > 0 ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${Math.min(.85, ex.ev * .24).toFixed(2)}"/>` : ex.ev < 0 ? `<rect width="${W}" height="${H}" fill="#000" opacity="${Math.min(.9, -ex.ev * .26).toFixed(2)}"/>` : '';
+  const afY = st.subj === 'product' ? Y(.86, st.s) : Y(1.6, st.s), afS = st.subj === 'product' ? 46 : Math.max(30, Math.min(90, .34 * ppm(st.s)));
+  const afX = st.focus === 'bg' ? X(-1.2, Dl) : X(0, st.s), afYY = st.focus === 'bg' ? Y(2.4, Dl) : afY;
+  const meter = Math.max(-3, Math.min(3, ex.ev)), mx = W / 2 + meter * 22;
+  return `<figure class="lab-mon">${cap ? `<figcaption>${cap}</figcaption>` : ''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="معاينة الصورة: ${esc(LAB_SCENES[st.light].n)}، ${labEq(st)}mm، f/${st.N}">
+    <defs>${filters.join('')}<linearGradient id="${ux}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sc.sky[0]}"/><stop offset="1" stop-color="${sc.sky[1]}"/></linearGradient><linearGradient id="${ux}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sc.gnd[1]}"/><stop offset="1" stop-color="${sc.gnd[0]}"/></linearGradient></defs>
+    <rect width="${W}" height="${yc}" fill="url(#${ux}s)"/><rect y="${yc}" width="${W}" height="${H - yc}" fill="url(#${ux}g)"/>${g}${ov}
+    <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"><line x1="${W / 3}" y1="0" x2="${W / 3}" y2="${H}"/><line x1="${2 * W / 3}" y1="0" x2="${2 * W / 3}" y2="${H}"/><line x1="0" y1="${H / 3}" x2="${W}" y2="${H / 3}"/><line x1="0" y1="${2 * H / 3}" x2="${W}" y2="${2 * H / 3}"/></g>
+    <rect x="${(afX - afS / 2).toFixed(1)}" y="${(afYY - afS / 2).toFixed(1)}" width="${afS.toFixed(1)}" height="${afS.toFixed(1)}" fill="none" stroke="#6dff8f" stroke-width="2"/>
+    <g class="lab-hud" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#fff"><rect y="${H - 32}" width="${W}" height="32" fill="#000" opacity=".55"/>
+      <text x="12" y="${H - 11}">${labFmtT(ex.t)}  F${st.N}  ISO ${st.iso}</text>
+      <g transform="translate(0,${H - 16})"><line x1="${W / 2 - 66}" x2="${W / 2 + 66}" y1="0" y2="0" stroke="#fff" stroke-opacity=".5"/>${[-3, -2, -1, 0, 1, 2, 3].map(k => `<line x1="${W / 2 + k * 22}" x2="${W / 2 + k * 22}" y1="-4" y2="4" stroke="#fff" stroke-opacity="${k ? .5 : 1}"/>`).join('')}<path d="M${mx - 5} 9 L${mx + 5} 9 L${mx} 3 Z" fill="${Math.abs(ex.ev) > .7 ? '#ffb04a' : '#fff'}"/></g>
+      <text x="${W - 12}" y="${H - 11}" text-anchor="end">AF ${st.fd < 1 ? Math.round(st.fd * 100) + ' cm' : st.fd.toFixed(1) + ' m'}</text></g>
+  </svg></figure>`;
+}
+/* ---- side view: photographer, frame, subject, sharp zone ---- */
+function labSide(st){
+  const W = 640, H = 190, o = labOptics(st), x0 = 64, base = H - 28;
+  const Dl = st.s + st.bg, Dt = Dl + 2.5, farV = isFinite(o.far) ? o.far : Infinity;
+  const maxD = Math.min(80, Math.max(st.s * 1.5, Dt + 1.2, isFinite(farV) ? farV * 1.08 : 0, 2.2));
+  const xs = d => x0 + d / maxD * (W - x0 - 18), vs = Math.min(56, (base - 14) / 2.6), yh = h => base - h * vs, camH = st.subj === 'product' ? .95 : 1.5;
+  const hv = st.sh / (2 * st.f), cone = `${x0},${yh(camH)} ${W - 18},${yh(camH + hv * maxD)} ${W - 18},${yh(camH - hv * maxD)}`;
+  const nx = xs(Math.max(0, o.near)), fx = isFinite(farV) ? Math.min(W - 18, xs(farV)) : W - 18;
+  const person = (d, op) => { const x = xs(d); return `<g opacity="${op}" fill="var(--fg)"><circle cx="${x}" cy="${yh(1.63)}" r="${.11 * vs}"/><path d="M${x - .24 * vs} ${yh(1.42)} h${.48 * vs} l${-.05 * vs} ${.55 * vs} l${-.04 * vs} ${.87 * vs} h${-.12 * vs} l${-.03 * vs} ${-.75 * vs} l${-.03 * vs} ${.75 * vs} h${-.12 * vs} l${-.04 * vs} ${-.87 * vs} z"/></g>`; };
+  let ticks = ''; const step = maxD > 40 ? 10 : maxD > 16 ? 5 : maxD > 8 ? 2 : maxD > 3 ? 1 : .5;
+  for (let d = 0; d <= maxD + 1e-6; d += step) ticks += `<line x1="${xs(d)}" x2="${xs(d)}" y1="${base}" y2="${base + 5}" stroke="var(--muted)"/><text x="${xs(d)}" y="${base + 18}" text-anchor="middle">${d >= 1 || d === 0 ? d + 'm' : Math.round(d * 100) + 'cm'}</text>`;
+  const subj = st.subj === 'product' ? `<g fill="var(--fg)"><rect x="${xs(st.s) - 5}" y="${yh(.97)}" width="10" height="${.22 * vs}" rx="2"/><rect x="${xs(st.s - .3)}" y="${yh(.75)}" width="${xs(st.s + .35) - xs(st.s - .3)}" height="4" opacity=".5"/></g>` : person(st.s, .92) + (st.subj === 'two' ? person(st.s + 1, .55) : '');
+  const ph = `<g fill="var(--fg)" opacity=".85"><circle cx="${x0 - 20}" cy="${yh(1.66)}" r="${.11 * vs}"/><path d="M${x0 - 20 - .2 * vs} ${yh(1.45)} h${.4 * vs} l${-.05 * vs} ${.6 * vs} l0 ${.85 * vs} h${-.3 * vs} l0 ${-.85 * vs} z"/><rect x="${x0 - 12}" y="${yh(camH) - 6}" width="14" height="12" rx="2"/></g>`;
+  const lights = [-1, 0, 1].map(k => `<circle cx="${xs(Dl) + k * 7}" cy="${yh(2.4) + Math.abs(k) * -3}" r="3" fill="#f2b84b"/>`).join('');
+  const tree = st.light === 'hall' ? `<rect x="${xs(Dt) - 5}" y="${yh(3.6)}" width="10" height="${3.6 * vs}" fill="var(--muted)" opacity=".5"/>` : `<g fill="var(--ok,#3e8e5a)" opacity=".55"><rect x="${xs(Dt) - 2}" y="${yh(1.9)}" width="4" height="${1.9 * vs}"/><ellipse cx="${xs(Dt)}" cy="${yh(2.5)}" rx="${.55 * vs}" ry="${.7 * vs}"/></g>`;
+  return `<svg class="lab-side" viewBox="0 0 ${W} ${H}" role="img" aria-label="منظر جانبي: منطقة الوضوح من ${labFmtD(o.near)} إلى ${labFmtD(o.far)}">
+    <polygon points="${cone}" fill="var(--muted)" opacity=".14"/>
+    <rect x="${nx}" y="8" width="${Math.max(2, fx - nx)}" height="${base - 8}" fill="#e2566f" opacity=".16"/><line x1="${nx}" x2="${nx}" y1="8" y2="${base}" stroke="#e2566f" stroke-opacity=".7"/>${isFinite(farV) ? `<line x1="${fx}" x2="${fx}" y1="8" y2="${base}" stroke="#e2566f" stroke-opacity=".7"/>` : `<text x="${W - 24}" y="26" text-anchor="end" fill="#e2566f" font-size="15">∞ ←</text>`}
+    <line x1="${xs(st.fd)}" x2="${xs(st.fd)}" y1="8" y2="${base}" stroke="#e2566f" stroke-width="2" stroke-dasharray="4 3"/>
+    ${tree}${lights}${subj}${ph}
+    <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${ticks}
+    <text x="${nx - 4}" y="22" fill="#c43c58" font-size="12.5" text-anchor="end">${labFmtD(o.near)}</text>${isFinite(farV) ? `<text x="${Math.min(fx + 4, W - 60)}" y="22" fill="#c43c58" font-size="12.5">${labFmtD(farV)}</text>` : ''}
+    <rect class="lab-drag" x="${x0}" y="0" width="${W - x0}" height="${H}" fill="transparent"/>
+  </svg>`;
+}
+function labVerdict(st){
+  const o = labOptics(st), Dl = st.s + st.bg, bgPct = labBlur(st, Dl, 100), tot = o.far - o.near;
+  const kind = st.s < .7 ? 'ماكرو / منتج' : !isFinite(o.far) ? 'منظر · واضح حتى الأفق' : tot < .6 ? 'بورتريه بعزل قوي' : tot < 3 ? 'بورتريه / شخصان' : 'جماعي / وثائقي';
+  const lines = [];
+  if (st.mfdHit) lines.push(`<b class="bad">العدسة لا تركّز أقرب من نحو ${labFmtD(st.mfd)}.</b> لتصوير أقرب تحتاج عدسة ماكرو، أو ابتعد واستعمل بعداً بؤرياً أطول.`);
+  if (st.focus !== 'bg'){ const fr = st.s - o.near, bk = o.far - st.s;
+    lines.push(isFinite(bk) ? `منطقة الوضوح: <b>${labFmtD(fr)}</b> أمام الشخص و<b>${labFmtD(bk)}</b> خلفه${bk / fr > 1.4 ? ' (الجزء الأكبر خلفه، قريباً من قاعدة الثلث أمام والثلثين خلف).' : ' (متقاربة: كلما ضاقت منطقة الوضوح بفتحة واسعة أو عدسة طويلة أو اقتراب شديد توزّعت بالتساوي تقريباً، وكلما اقتربت من المسافة البؤرية الفائقة صار معظمها خلف الشخص).'}`
+      : `منطقة الوضوح: <b>${labFmtD(fr)}</b> أمام الشخص، وخلفه <b>حتى الأفق</b> لأن التركيز عند المسافة البؤرية الفائقة أو أبعد منها.`); }
+  if (st.lock) lines.push(`حجم الشخص في الإطار مثبّت: كلما غيّرت البعد البؤري تحرّك المصوّر (الآن على ${labFmtD(st.s)}). راقب الخلفية: مع العدسة الطويلة تبدو أكبر وأقرب ويضيق ما يظهر منها، ومع العريضة تصغر وتبتعد. هذا ما يسمّى «ضغط المنظور»، وسببه تغيّر مكان المصوّر لا العدسة نفسها.`);
+  if (st.focus === 'bg') lines.push(`<b class="bad">التركيز على الخلفية:</b> الشخص على ${labFmtD(st.s)} ${st.s >= o.near && st.s <= o.far ? 'ما زال داخل منطقة الوضوح بالكاد' : 'خارج منطقة الوضوح، فيظهر مشوّشاً'}. هذا خطأ شائع حين يلتقط التركيز التلقائي الأضواء خلف الشخص.`);
+  const inBg = Dl >= o.near && Dl <= o.far;
+  lines.push(inBg ? `الخلفية على بُعد ${labFmtD(st.bg)} خلف الشخص <b>داخل منطقة الوضوح</b>، فتظهر واضحة وتنافس الشخص. لعزله: افتح الفتحة، أو اقترب منه، أو أبعده عن الخلفية، أو استعمل عدسة أطول.`
+    : `الخلفية على بُعد ${labFmtD(st.bg)} خلف الشخص خارج منطقة الوضوح، وقطر الضباب فيها نحو <b>${bgPct < 1 ? bgPct.toFixed(1) : Math.round(bgPct)}%</b> من عرض الصورة${bgPct > 4 ? ': بوكيه واضح وخلفية ناعمة.' : bgPct > 1.5 ? ': ضباب متوسط.' : ': ضباب خفيف، والتفاصيل ما زالت مقروءة.'}`);
+  if (st.subj === 'two'){ const d2 = st.s + 1, ok = d2 >= o.near && d2 <= o.far; lines.push(ok ? 'الشخص الثاني (خلف الأول بمتر) <b class="good">واضح أيضاً ✓</b>' : `الشخص الثاني (خلف الأول بمتر) <b class="bad">خارج منطقة الوضوح</b>. أغلق الفتحة إلى f/${LAB_STOPS.find(n => { const x = labOptics(Object.assign({}, st, {N: n})); return d2 <= x.far; }) || 22} أو ابتعد قليلاً.`); }
+  const ex = labExpo(st);
+  if (ex.clipFast) lines.push(`<b class="bad">الصورة محروقة رغم أن الكاميرا وصلت إلى أقصى سرعة 1/8000.</b> الضوء أكثر مما تتحمّله هذه الفتحة. الحل: فلتر ND (ND8 يقلّل 3 وقفات) أو خفّض الـISO، أو أغلق الفتحة إن قبلت خلفية أقل نعومة.`);
+  else if (ex.clipSlow) lines.push(`<b class="bad">الصورة مظلمة حتى بأبطأ سرعة.</b> ارفع الـISO، أو افتح الفتحة، أو أزل فلتر ND إن كان مركّباً.`);
+  else if (Math.abs(ex.ev) > .7) lines.push(`التعريض ${ex.ev > 0 ? '<b class="bad">زائد</b>' : '<b class="bad">ناقص</b>'} بنحو ${Math.abs(ex.ev).toFixed(1)} وقفة. ${st.mode === 'M' ? 'عدّل السرعة أو الـISO، أو استعمل وضع أولوية الفتحة A.' : ''}`);
+  if (st.N * st.crop >= 16) lines.push(`على f/${st.N} ${st.crop > 1.2 ? 'مع حساس APS-C ' : ''}يبدأ <b>الحيود</b> بتنعيم التفاصيل الدقيقة قليلاً في كل الصورة، حتى داخل منطقة الوضوح. للمناظر عادة تكفي f/8 إلى f/11${st.crop > 1.2 ? ' (أو f/8 على APS-C)' : ''} مع التركيز على المسافة البؤرية الفائقة.`);
+  const eq = labEq(st); if (ex.t > 1 / Math.max(30, eq)) lines.push(`السرعة ${labFmtT(ex.t)} أبطأ من 1/${Math.max(30, eq)}: خطر اهتزاز اليد. ارفع الـISO أو استعمل حاملاً.`);
+  return {kind, lines};
+}
+/* ---- the tab ---- */
+function tabLab(){
+  return tabHead('المختبر', 'مختبر عمق الميدان', 'غيّر الفتحة والبعد البؤري والمسافة، وشاهد أين تبدأ منطقة الوضوح وأين تنتهي، وكيف تتغير الخلفية على شاشة الكاميرا.') + '<div id="labRoot" class="lab"></div>';
+}
+function labCamOptions(){
+  const groups = {}; labCams().forEach(c => { (groups[c.brand] = groups[c.brand] || []).push(c); });
+  return Object.entries(groups).map(([b, L]) => `<optgroup label="${esc(b[0].toUpperCase() + b.slice(1))}">${L.map(c => `<option value="${c.id}">${esc(c.name)} · ${c.sensor === 'ff' ? 'Full Frame' : 'APS-C'}</option>`).join('')}</optgroup>`).join('') + `<optgroup label="جوال"><option value="lab-phone">${LAB_PHONE.name}</option></optgroup>`;
+}
+const LAB_DIST = [.25, 60], LAB_BG = [.3, 40];
+const labToR = (v, [a, b]) => Math.round(Math.log(v / a) / Math.log(b / a) * 1000), labFromR = (r, [a, b]) => a * Math.pow(b / a, r / 1000);
+function labShell(){
+  return `<div class="lab-grid">
+    <div class="lab-a">
+      <div id="labMon"></div>
+      <p class="lab-cap" id="labCap"></p>
+    </div>
+    <section class="lab-b lab-box"><h3>الضبط</h3>
+      <div class="lab-r lab-ap"><div id="labIris" aria-hidden="true"></div><div><div class="lab-rh"><span>الفتحة</span><b id="labNV"></b></div><input type="range" id="labN" min="0" step="1" aria-label="الفتحة"><div class="lab-ticks" id="labNT"></div><p class="lab-note" id="labIrisN"></p></div></div>
+      <div class="lab-r" id="labFocalR"><div class="lab-rh"><span>البعد البؤري</span><b id="labFocalV"></b></div><input type="range" id="labFocal" aria-label="البعد البؤري"></div>
+      <div class="lab-r"><div class="lab-rh"><span>المسافة إلى الشخص</span><b id="labSV"></b></div><input type="range" id="labS" min="0" max="1000" aria-label="المسافة إلى الشخص"><div class="lab-ticks"><span>25cm</span><span>1m</span><span>4m</span><span>15m</span><span>60m</span></div></div>
+      <label class="lab-lock"><input type="checkbox" id="labLock"><span><b>ثبّت حجم الشخص في الإطار</b><small>المصوّر يتقدّم أو يتراجع تلقائياً كلما غيّرت البعد البؤري</small></span></label>
+      <div class="lab-r"><div class="lab-rh"><span>بُعد الخلفية خلف الشخص</span><b id="labBgV"></b></div><input type="range" id="labBg" min="0" max="1000" aria-label="بعد الخلفية"></div>
+      <div class="lab-seg" role="group" aria-label="ما تصوّره">${Object.entries(LAB_SUBJ).map(([k, v]) => `<button type="button" data-subj="${k}">${v}</button>`).join('')}</div>
+      <div class="lab-seg" role="group" aria-label="نقطة التركيز"><button type="button" data-focus="subj">التركيز على الشخص</button><button type="button" data-focus="bg">التركيز على الخلفية</button></div>
+    </section>
+    <div class="lab-c">
+      <div class="lab-cmp-row"><button class="btn" type="button" data-lab="pin">ثبّت هذه اللقطة للمقارنة</button><button class="btn" type="button" data-lab="unpin" hidden>إلغاء المقارنة</button></div>
+      <div class="lab-stats" id="labStats"></div>
+      <div class="lab-kind"><span id="labKind"></span><button type="button" class="lab-link" data-lab="hyper">اضبط التركيز على المسافة البؤرية الفائقة</button></div>
+      <div class="lab-verdict" id="labVerdict" aria-live="polite"></div>
+      <div class="lab-sidewrap"><div class="lab-sh"><b>منظر جانبي</b><span>اسحب على الرسم لتقريب الشخص أو إبعاده</span></div><div id="labSide"></div></div>
+    </div>
+    <div class="lab-d">
+      <section class="lab-box"><h3>مواقف جاهزة</h3><div class="lab-presets">${LAB_PRESETS.map(p => `<button type="button" data-preset="${p.id}"><b>${p.t}</b><small>${p.d}</small></button>`).join('')}</div></section>
+      <section class="lab-box"><h3>الكاميرا والعدسة</h3>
+        <label class="lab-f"><span>الكاميرا</span><select id="labCamSel" class="lab-sel">${labCamOptions()}</select></label>
+        <label class="lab-f" id="labLensF"><span>العدسة</span><select id="labLensSel" class="lab-sel"></select></label>
+        <p class="lab-note" id="labSensor"></p></section>
+      <section class="lab-box"><h3>الإضاءة والتعريض</h3>
+        <label class="lab-f"><span>الإضاءة</span><select id="labLight" class="lab-sel">${Object.entries(LAB_SCENES).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select></label>
+        <div class="lab-seg" role="group" aria-label="وضع التصوير"><button type="button" data-mode="A">A أولوية الفتحة</button><button type="button" data-mode="M">M يدوي</button></div>
+        <div class="lab-two"><label class="lab-f"><span>السرعة</span><select id="labT" class="lab-sel">${LAB_SH.map(t => `<option value="${t}">${labFmtT(t)}</option>`).join('')}</select></label>
+        <label class="lab-f"><span>ISO</span><select id="labIso" class="lab-sel"></select></label></div>
+        <label class="lab-f"><span>فلتر ND</span><select id="labNd" class="lab-sel"><option value="0">بدون</option><option value="3">ND8 · 3 وقفات</option><option value="6">ND64 · 6 وقفات</option><option value="10">ND1000 · 10 وقفات</option></select></label>
+        <p class="lab-note" id="labExpoN"></p></section>
+    </div></div>`;
+}
+function labSync(){
+  labFix(); const root = document.getElementById('labRoot'); if (!root) return;
+  const c = labCam(), l = labLens(), phone = LAB.cam === 'lab-phone', $ = id => document.getElementById(id);
+  $('labCamSel').value = LAB.cam;
+  const Ls = labLenses(c); $('labLensF').hidden = phone;
+  $('labLensSel').innerHTML = Ls.map(x => `<option value="${x.id}">${esc(x.name)}${labAdapted(c, x) ? ' (عبر محوّل)' : ''}</option>`).join(''); if (l) $('labLensSel').value = l.id;
+  const crop = labCrop(c); $('labSensor').textContent = (phone ? '' : `أقرب مسافة تركيز لهذه العدسة نحو ${labFmtD(labMfd(l))}. `) + (phone ? 'حساس صغير جداً (نحو 1/1.7 بوصة): معامل القص ×4.8، والعدسة 26mm مكافئ ثابتة على f/1.6.' : crop === 1 ? 'حساس كامل (Full Frame) 36×24 مم.' : `حساس APS-C بمعامل قص ×${crop}: العدسة ${Math.round(LAB.f)}mm تعطي زاوية تعادل ${Math.round(LAB.f * crop)}mm.`);
+  const fr = $('labFocal'), zoom = l && l.focal.length > 1; $('labFocalR').hidden = phone;
+  if (l){ fr.min = l.focal[0]; fr.max = l.focal[l.focal.length - 1]; fr.value = LAB.f; fr.disabled = !zoom; fr.hidden = !zoom; }
+  $('labFocalV').textContent = phone ? '26mm مكافئ' : `${Math.round(LAB.f)}mm${crop !== 1 ? ` · يعادل ${Math.round(LAB.f * crop)}mm` : ''}${zoom ? '' : ' (عدسة ثابتة)'}`;
+  const stops = phone ? [1.6] : labStops(l, LAB.f), nr = $('labN'); nr.max = stops.length - 1; nr.value = Math.max(0, stops.indexOf(LAB.N)); nr.disabled = phone;
+  $('labNV').textContent = 'f/' + LAB.N; $('labNT').innerHTML = stops.map(n => `<span>${n}</span>`).join('');
+  { const maxN = stops[0], D = LAB.f / LAB.N, R = 30, r = Math.max(4, R * Math.sqrt(maxN / LAB.N) * .92), n = 9;
+    let blades = ''; for (let i = 0; i < n; i++){ const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; blades += `<polygon points="${(32 + r * Math.cos(a0)).toFixed(1)},${(32 + r * Math.sin(a0)).toFixed(1)} ${(32 + 40 * Math.cos(a0 + .9)).toFixed(1)},${(32 + 40 * Math.sin(a0 + .9)).toFixed(1)} ${(32 + 40 * Math.cos(a1 + .9)).toFixed(1)},${(32 + 40 * Math.sin(a1 + .9)).toFixed(1)} ${(32 + r * Math.cos(a1)).toFixed(1)},${(32 + r * Math.sin(a1)).toFixed(1)}"/>`; }
+    $('labIris').innerHTML = `<svg viewBox="0 0 64 64"><defs><clipPath id="labIc"><circle cx="32" cy="32" r="30"/></clipPath></defs><circle cx="32" cy="32" r="30" fill="#f6e7b8"/><g clip-path="url(#labIc)" fill="#2a2d33" stroke="#4a4e57" stroke-width=".8">${blades}</g><circle cx="32" cy="32" r="30" fill="none" stroke="var(--line)" stroke-width="2"/></svg>`;
+    $('labIrisN').textContent = phone ? 'فتحة الجوال ثابتة لا تتغيّر.' : `قطر الفتحة الفعلي ≈ ${D < 10 ? D.toFixed(1) : Math.round(D)} مم (البعد البؤري ÷ رقم f). الرقم الأصغر = فتحة أكبر = ضوء أكثر وخلفية أنعم.`; }
+  $('labLock').checked = !!LAB.lock; $('labNd').value = String(LAB.nd);
+  $('labS').value = labToR(LAB.s, LAB_DIST); $('labSV').textContent = labFmtD(LAB.s); $('labBg').value = labToR(LAB.bg, LAB_BG); $('labBgV').textContent = labFmtD(LAB.bg);
+  root.querySelectorAll('[data-subj]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.subj === LAB.subj)));
+  root.querySelectorAll('[data-focus]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.focus === LAB.focus)));
+  root.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.mode === LAB.mode)); b.disabled = phone && b.dataset.mode === 'M'; });
+  $('labLight').value = LAB.light;
+  const iso = (c && c.iso) || [100, 25600]; $('labIso').innerHTML = LAB_ISO.filter(v => v >= iso[0] && v <= iso[1]).map(v => `<option value="${v}">${v}</option>`).join(''); $('labIso').value = LAB.iso;
+  const st = labSnap(), ex = labExpo(st); $('labT').value = String(LAB_SH.find(t => Math.abs(t - ex.t) < 1e-9)); $('labT').disabled = LAB.mode === 'A';
+  $('labExpoN').textContent = LAB.mode === 'A' ? `في وضع A تختار الفتحة، والكاميرا تختار السرعة (${labFmtT(ex.t)}) لتعريض صحيح. افتح الفتحة وراقب السرعة ترتفع.` : `في الوضع اليدوي يتغير السطوع مع كل تغيير في الفتحة. المؤشر أسفل الشاشة: ${ex.ev > 0 ? '+' : ''}${ex.ev.toFixed(1)} وقفة.`;
+  labDraw(st);
+}
+function labDraw(st){
+  const $ = id => document.getElementById(id), o = labOptics(st), v = labVerdict(st);
+  $('labMon').className = LAB.cmp ? 'lab-pair' : ''; document.querySelector('.lab-a').classList.toggle('pinless', !LAB.cmp);
+  $('labMon').innerHTML = LAB.cmp ? labMonitor(LAB.cmp, 'أ · المثبّتة: ' + labCapText(LAB.cmp)) + labMonitor(st, 'ب · الحالية: ' + labCapText(st)) : labMonitor(st);
+  $('labCap').textContent = LAB.cmp ? '' : `${st.cam} · ${st.lens} · ${LAB_SCENES[st.light].n}`;
+  document.querySelector('[data-lab="pin"]').hidden = !!LAB.cmp; document.querySelector('[data-lab="unpin"]').hidden = !LAB.cmp;
+  $('labSide').innerHTML = labSide(st);
+  $('labStats').innerHTML = [['أقرب نقطة واضحة', o.near], ['أبعد نقطة واضحة', o.far], ['عمق الميدان', o.far - o.near], ['المسافة البؤرية الفائقة', o.H]].map(([k, x]) => `<div><span>${k}</span><b>${labFmtD(x)}</b></div>`).join('');
+  $('labKind').textContent = v.kind; $('labVerdict').innerHTML = v.lines.map(x => `<p>${x}</p>`).join('');
+}
+const labCapText = st => `<bdi dir="ltr">${labEq(st)}mm · f/${st.N} · ${st.s < 1 ? Math.round(st.s * 100) + ' cm' : st.s + ' m'}</bdi>`;
+function labMount(){
+  const root = document.getElementById('labRoot'); if (!root) return;
+  root.innerHTML = labShell(); const $ = id => document.getElementById(id), go = () => { LAB.mfdHit = false; labSave(); labSync(); };
+  const keep = fn => { const k = LAB.lock ? LAB.f * labCrop(labCam()) / LAB.s : 0; fn(); if (LAB.lock && k){ labFix(); LAB.s = Math.round(LAB.f * labCrop(labCam()) / k * 100) / 100; } };
+  $('labCamSel').onchange = e => { keep(() => { LAB.cam = e.target.value; LAB.lens = null; }); go(); };
+  $('labLensSel').onchange = e => { keep(() => { LAB.lens = e.target.value; }); go(); };
+  $('labFocal').oninput = e => { keep(() => { LAB.f = +e.target.value; }); go(); };
+  $('labLock').onchange = e => { LAB.lock = e.target.checked; go(); };
+  $('labNd').onchange = e => { LAB.nd = +e.target.value; go(); };
+  $('labN').oninput = e => { const st = LAB.cam === 'lab-phone' ? [1.6] : labStops(labLens(), LAB.f); LAB.N = st[+e.target.value] || LAB.N; go(); };
+  $('labS').oninput = e => { LAB.s = Math.round(labFromR(+e.target.value, LAB_DIST) * 100) / 100; go(); };
+  $('labBg').oninput = e => { LAB.bg = Math.round(labFromR(+e.target.value, LAB_BG) * 10) / 10; go(); };
+  $('labLight').onchange = e => { LAB.light = e.target.value; go(); };
+  $('labT').onchange = e => { LAB.t = +e.target.value; go(); };
+  $('labIso').onchange = e => { LAB.iso = +e.target.value; go(); };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.subj){ LAB.subj = b.dataset.subj; if (LAB.subj === 'product' && LAB.s > 1.2) LAB.s = .5; if (LAB.subj !== 'product' && LAB.s < .8) LAB.s = 2; }
+    else if (b.dataset.focus) LAB.focus = b.dataset.focus;
+    else if (b.dataset.mode){ if (b.dataset.mode === 'M' && LAB.mode === 'A') LAB.t = labExpo(labSnap()).t; LAB.mode = b.dataset.mode; }
+    else if (b.dataset.preset){ const p = LAB_PRESETS.find(x => x.id === b.dataset.preset).st;
+      if (p.phone) LAB.cam = 'lab-phone';
+      else { if (LAB.cam === 'lab-phone' || (p.ff && labCam() && labCam().sensor !== 'ff')){ const ff = (S && S.cam && CAMERAS.find(c => c.id === S.cam && c.sensor === 'ff')) || CAMERAS.find(c => c.id === 'canon-r6ii'); LAB.cam = ff.id; }
+        const Ls = labLenses(labCam()), span = l => l.focal[l.focal.length - 1] / l.focal[0], fit = Ls.filter(l => p.f >= l.focal[0] && p.f <= l.focal[l.focal.length - 1]).sort((a, b) => p.range ? span(b) - span(a) : labMaxN(a, p.f) - labMaxN(b, p.f));
+        LAB.lens = (fit[0] || Ls[0]).id; LAB.f = p.f; LAB.N = p.N; }
+      Object.assign(LAB, {bg: p.bg, subj: p.subj, light: p.light, focus: 'subj', mode: 'A', nd: 0, lock: false, iso: p.light === 'night' || p.light === 'hall' ? 1600 : 100});
+      labFix(); LAB.s = p.s === 'H' ? Math.round(labOptics(labSnap()).H * 100) / 100 : p.s; if (p.lock) LAB.lock = true;
+      LAB.cmp = null;
+      if (p.cmpCrop){ const ff = Object.assign({}, labSnap()), ap = Object.assign({}, ff, {crop: 1.6, f: Math.round(50 / 1.6), cam: 'APS-C', lens: '31mm'}); ap.fd = ap.s; LAB.cmp = ap; } }
+    else if (b.dataset.lab === 'hyper'){ LAB.s = Math.max(.25, Math.min(60, Math.round(labOptics(labSnap()).H * 100) / 100)); LAB.focus = 'subj'; }
+    else if (b.dataset.lab === 'pin') LAB.cmp = labSnap();
+    else if (b.dataset.lab === 'unpin') LAB.cmp = null;
+    else return;
+    go();
+  });
+  /* drag on the side view to move the subject */
+  let drag = false; const pick = e => { const svg = root.querySelector('.lab-side'); if (!svg) return; const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, x = (e.clientX - r.left) / r.width * vb.width;
+    const st = labSnap(), o = labOptics(st), Dt = st.s + st.bg + 2.5, maxD = Math.min(80, Math.max(st.s * 1.5, Dt + 1.2, isFinite(o.far) ? o.far * 1.08 : 0, 2.2));
+    LAB.s = Math.round(Math.max(.25, Math.min(maxD * .95, (x - 64) / (vb.width - 82) * maxD)) * 100) / 100; labSync(); };
+  root.addEventListener('pointerdown', e => { if (!e.target.closest('.lab-side')) return; drag = true; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} pick(e); });
+  root.addEventListener('pointermove', e => { if (drag) pick(e); });
+  const end = () => { if (drag){ drag = false; labSave(); } }; root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+  labSync();
+}
+/* ---- wire the tab into the shell ---- */
+TB_IC.lab = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5 9.2 10M20.3 9.6l-6.9.7M17.4 18.5l-4-5.6M6.6 18.5l2.8-6.3M3.7 9.6l6.8 3"/></svg>';
+barRender = function(){
+  const L = [['train', 'التدريب'], ['sim', 'المحاكي'], ['lab', 'المختبر'], ['tests', 'الاختبارات'], ['ach', 'الإنجازات'], ...(isTrainer() ? [['trainer', 'المدرّب']] : []), ['me', 'بياناتي']];
+  tabbar.style.setProperty('--n', L.length);
+  tabbar.innerHTML = `<div class="tb-brand">${APP_ICON.replace('class="gate-icon"', 'class="tb-icon"')}<b>مدرّب الكاميرا</b><span class="tb-ver" title="رقم النسخة">v${APP_VERSION}</span></div>
+    <div class="tb-tabs" role="tablist">${L.map(([id, l]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${TAB === id}">${TB_IC[id]}<span>${l}</span></button>`).join('')}</div>`;
+};
+tabOfView = (prev => function(v){ return v === 'lab' ? 'lab' : prev.apply(this, arguments); })(tabOfView);
+setTab = (prev => function(t){
+  if (t !== 'lab') return prev.apply(this, arguments);
+  if (!window.AUTH) return;
+  if (BENCH && BENCH.el){ try { const w = BENCH.el.firstChild.contentWindow; if (w && w.__bench && w.__bench.kitSnapshot) applyBenchKit(w.__bench.kitSnapshot(), 'close'); } catch (e) {} dropBench(); }
+  TAB = 'lab'; HUB.view = 'lab'; HUB.msg = ''; HUB.msg22 = '';
+  if (hubEl.hidden) hubOpen(); else { hubRender(); hubEl.scrollTop = 0; }
+})(setTab);
+hubRender = (prev => function(){
+  if (HUB.view !== 'lab') return prev.apply(this, arguments);
+  TAB = 'lab'; hubEl.innerHTML = `<div class="hub-in tab-lab">${tabLab()}</div>`; labMount(); barSync();
+})(hubRender);
+if (window.AUTH && !tabbar.hidden) barRender(), barSync();
+(function(){ const st = document.createElement('style'); st.textContent = `
+.hub-in.tab-lab{max-width:1200px}
+.lab{font-family:var(--f-body);color:var(--fg)}
+.lab-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c" "d"}
+.lab-a{grid-area:a}.lab-b{grid-area:b}.lab-c{grid-area:c}.lab-d{grid-area:d}
+.lab-a,.lab-c,.lab-d{display:grid;gap:12px;min-width:0;align-content:start}
+@media (min-width:960px){.lab-grid{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);grid-template-areas:"a b" "c d";align-items:start}}
+@media (max-width:959px){.lab-a.pinless{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin:-6px 0 0}.lab-a.pinless .lab-cap{display:none}}
+#labMon{min-width:0}#labMon.lab-pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media (max-width:620px){#labMon.lab-pair{grid-template-columns:1fr}}
+.lab-mon{margin:0;background:#0b0c0f;border-radius:18px;padding:10px;box-shadow:0 14px 40px -24px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06)}
+.lab-mon svg{display:block;width:100%;height:auto;border-radius:8px;direction:ltr}
+.lab-mon figcaption{color:#d8dbe2;font-size:12.5px;padding:0 4px 8px;font-family:var(--f-mono,monospace);direction:rtl}
+.lab-cap{margin:-4px 2px 0;font-size:12.5px;color:var(--muted)}
+.lab-cmp-row{display:flex;gap:8px;flex-wrap:wrap}
+.lab-sidewrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 12px 6px}
+.lab-sh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}.lab-sh span{color:var(--muted);font-size:12px}
+.lab-side{display:block;width:100%;height:auto;direction:ltr;touch-action:none;cursor:ew-resize;font-family:var(--f-mono,monospace);font-size:11px}
+.lab-side text{fill:var(--muted)}
+.lab-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.lab-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lab-stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px;text-align:center}
+.lab-stats span{font-size:11.5px;color:var(--muted)}.lab-stats b{font:600 19px/1.3 var(--f-display);font-variant-numeric:tabular-nums}
+.lab-kind{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lab-kind span{padding:4px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px}
+.lab-link{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.lab-link:hover{border-color:var(--accent);color:var(--accent)}
+.lab-verdict{display:grid;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.lab-verdict p{margin:0;font-size:14px;line-height:1.75}.lab-verdict .good{color:var(--ok)}.lab-verdict .bad{color:#d0583c}
+.lab-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.lab-box h3{margin:0;font:600 15px var(--f-display)}
+.lab-pinrow{display:flex}
+.lab-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lab-presets button{display:grid;gap:3px;text-align:right;padding:10px 11px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;cursor:pointer}
+.lab-presets button:hover{border-color:var(--accent)}.lab-presets b{font-size:13.5px}.lab-presets small{font-size:11.5px;color:var(--muted);line-height:1.5}
+.lab-f{display:grid;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.lab-sel{width:100%;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:14px;padding:0 10px}
+.lab-sel:disabled{opacity:.6}
+.lab-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lab-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.lab-r{display:grid;gap:4px}.lab-r[hidden]{display:none}
+.lab-rh{display:flex;justify-content:space-between;font-size:13px}.lab-rh b{font-family:var(--f-mono,monospace);color:var(--accent)}
+.lab-r input[type=range]{width:100%;accent-color:var(--accent);direction:ltr;height:28px}
+.lab-ticks{display:flex;justify-content:space-between;direction:ltr;font:11px var(--f-mono,monospace);color:var(--muted)}
+.lab-seg{display:flex;flex-wrap:wrap;gap:6px}
+.lab-ap{grid-template-columns:64px minmax(0,1fr);align-items:start;gap:12px}
+#labIris svg{width:64px;height:64px;display:block}
+.lab-lock{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px dashed var(--line);cursor:pointer}
+.lab-lock input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.lab-lock span{display:grid;gap:2px}.lab-lock b{font-size:13.5px}.lab-lock small{font-size:12px;color:var(--muted)}
+.lab-seg button{flex:1 1 auto;min-height:38px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:13px;cursor:pointer;padding:0 10px}
+.lab-seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lab-seg button:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:899px){#tabbar [data-tab] svg{padding:3px 8px}#tabbar [data-tab] span{font-size:10.5px}}
+`; document.head.appendChild(st); })();
+
 render();
 coach('ابدأ من حقيبة المعدات في الأسفل: اسحب كاميرا إلى الطاولة.', 'info');
 </script>
